@@ -37,7 +37,7 @@ async function pool(env,p) { return (await env.NOVA_KV.get("pool:"+p,"json")) ||
 async function savePool(env,p,a) { await env.NOVA_KV.put("pool:"+p,JSON.stringify(a)); }
 function parseMeta(line,protocol) {
   const p=line.split("|").map(x=>x.trim());
-  return {title:p[0] || (protocol==="wg"?"WireGuard":"VLESS"),category:p[1] || (protocol==="wg"?"وایرگارد حجمی":"VLESS"),quotaGb:Math.max(0,Math.min(100000,Number(p[2])||100)),hours:Math.max(1,Math.min(8760,Number(p[3])||48)),description:p[4]||"کانفیگ آزمایشی"};
+  return {title:p[0] || (protocol==="wg"?"WireGuard":"VLESS"),category:p[1] || (protocol==="wg"?"وایرگارد حجمی":"VLESS"),quotaGb:(p[2]==="نامحدود"?"نامحدود":Math.max(1,Math.min(100000,Number(p[2])||100))),hours:Math.max(1,Math.min(8760,Number(p[3])||48)),description:p[4]||"کانفیگ آزمایشی"};
 }
 function helpAdmin() {
  return "مدیریت دستی کانفیگ‌ها\n\n"+
@@ -85,7 +85,7 @@ async function handleMessage(m,env) {
    if(!isOwner(uid,env)) return say(env,chat,"دسترسی ندارید.");
    for(const p of ["wg","vless"]) { const a=await pool(env,p), x=a.find(z=>z.id===edit[1]); if(x) {
      const field=edit[2], value=edit[3].trim();
-     if(field==="quotaGb"||field==="hours") { const n=Number(value); if(!Number.isFinite(n)||n<1) return say(env,chat,"برای این فیلد عدد معتبر وارد کن."); x[field]=Math.min(field==="hours"?8760:100000,n); }
+     if(field==="quotaGb" && value==="نامحدود") x[field]="نامحدود"; else if(field==="quotaGb"||field==="hours") { const n=Number(value); if(!Number.isFinite(n)||n<1) return say(env,chat,"برای این فیلد عدد معتبر وارد کن."); x[field]=Math.min(field==="hours"?8760:100000,n); }
      else x[field]=value;
      await savePool(env,p,a); return say(env,chat,"مشخصات کانفیگ "+x.id+" به‌روزرسانی شد.");
    }}
