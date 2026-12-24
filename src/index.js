@@ -63,8 +63,7 @@ const adminKeyboardFor=uid=>({inline_keyboard:[
   ...(String(uid)===TRIAL_SETTINGS_ADMIN?[[{text:"⏱ تنظیم مدت اشتراک آزمایشی",callback_data:"admin:trial"}]]:[]),
   [{text:"📖 راهنمای مدیریت",callback_data:"admin:help"}]
 ]});
-function adminHelp(){return "پنل مدیریت NOVA VPN BOT\n\nافزودن کانفیگ:\n/addwg نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nمتن کانفیگ در خط بعد\n\n/addvless نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nvless://...\n\nویرایش:\n/edit شناسه title|نام جدید\n/edit شناسه priceLabel|مثلاً ۱۷۹٬۰۰۰ تومان\n/edit شناسه category|دسته جدید\n/edit شناسه quotaGb|200 یا نامحدود\n/edit شناسه description|توضیح جدید\n/edit شناسه config|متن کامل جدید\n\nحذف: /del شناسه\nمشاهده موجودی: /pool\nتنظیم پیام خوشامد: /setwelcome متن\nتنظیم پیام پشتیبانی: /setsupport متن\nتنظیم عنوان دکمه‌ها: /setmenu wg|عنوان جدید\nگزینه‌های setmenu: wg, vless, test, mine, account, support\n\nمدت پیش‌فرض اشتراک آزمایشی ۴۸ ساعت است. فقط شناسه 6238154276 می‌تواند آن را تغییر دهد: /settrialhours تعداد_ساعت
-فروش و پرداخت در این نسخه وجود ندارد.";}
+function adminHelp(){return "پنل مدیریت NOVA VPN BOT\n\nافزودن کانفیگ:\n/addwg نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nمتن کانفیگ در خط بعد\n\n/addvless نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nvless://...\n\nویرایش:\n/edit شناسه title|نام جدید\n/edit شناسه priceLabel|مثلاً ۱۷۹٬۰۰۰ تومان\n/edit شناسه category|دسته جدید\n/edit شناسه quotaGb|200 یا نامحدود\n/edit شناسه description|توضیح جدید\n/edit شناسه config|متن کامل جدید\n\nحذف: /del شناسه\nمشاهده موجودی: /pool\nتنظیم پیام خوشامد: /setwelcome متن\nتنظیم پیام پشتیبانی: /setsupport متن\nتنظیم عنوان دکمه‌ها: /setmenu wg|عنوان جدید\nگزینه‌های setmenu: wg, vless, test, mine, account, support\n\nمدت پیش‌فرض اشتراک آزمایشی ۴۸ ساعت است. فقط شناسه 6238154276 می‌تواند آن را تغییر دهد: /settrialhours تعداد_ساعت\nفروش و پرداخت در این نسخه وجود ندارد.";}
 async function onMessage(m,env){
   const chat=m.chat.id,uid=String(m.from.id),t=String(m.text||"").trim();
   if(!t)return;
