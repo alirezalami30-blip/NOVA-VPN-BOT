@@ -1,57 +1,68 @@
-# NOVA VPN BOT — Demo
+# NOVA VPN BOT — Professional Demo
 
-Persian Telegram bot prototype for manually managing pre-generated WireGuard and VLESS configurations.
+Persian Telegram bot for manually managing pre-generated WireGuard and VLESS configurations.
 
-## Features
-- Two equal Telegram owners: `6238154276`, `6317723940`.
-- Screenshot-style Persian reply-keyboard menu.
-- Owners can add any number of pre-generated configs, edit their metadata/config text, and delete them.
-- Config fields: title, category, quota label (GB), validity (hours), description, and config text.
-- Users can choose an available config and view their subscriptions.
-- Default test validity is 48 hours when no custom duration is entered.
-- Payment and real sales are disabled.
+## Owner access
+Two equal owners are built in:
+- 6238154276
+- 6317723940
+
+## Demo behavior
+- Owners can add any number of pre-generated WireGuard and VLESS configurations.
+- Owners can edit configuration name, category, quota label, description, and full configuration text; they can also delete configurations.
+- Owners can edit welcome/support messages and main menu button labels.
+- Users can select from available configurations and view their subscriptions.
+- Every allocated test subscription has a fixed 48-hour validity.
+- Buying, selling, checkout, and payment are not implemented and remain disabled.
 
 ## Owner commands
-
-Add a WireGuard config (send the complete config on the next line):
-
+Add WireGuard:
 ```
-/addwg نام کانفیگ|وایرگارد حجمی|100|48|توضیحات
-[WireGuard config text]
+/addwg Name|Category|QuotaGB|Description
+[full WireGuard config on next line]
 ```
 
 Add VLESS:
-
 ```
-/addvless نام کانفیگ|VLESS|100|48|توضیحات
+/addvless Name|Category|QuotaGB|Description
 vless://...
 ```
 
-Edit any config field:
-
+Edit fields:
 ```
-/edit CONFIG_ID title|نام جدید
-/edit CONFIG_ID category|وایرگارد نامحدود
+/edit CONFIG_ID title|New name
+/edit CONFIG_ID category|New category
 /edit CONFIG_ID quotaGb|200
-/edit CONFIG_ID hours|72
-/edit CONFIG_ID description|توضیح جدید
-/edit CONFIG_ID config|متن کامل کانفیگ جدید
+/edit CONFIG_ID quotaGb|نامحدود
+/edit CONFIG_ID description|New description
+/edit CONFIG_ID config|Full replacement config
 ```
 
-Delete and inventory:
-
+Delete / inventory:
 - `/del CONFIG_ID`
 - `/pool`
-- `/admin`
 
-## Cloudflare setup
+Edit bot messages and menu:
+- `/setwelcome New welcome text`
+- `/setsupport New support text`
+- `/setmenu wg|Button label`
+- `/setmenu vless|Button label`
+- `/setmenu test|Button label`
+- `/setmenu mine|Button label`
+- `/setmenu account|Button label`
+- `/setmenu support|Button label`
+
+Use `/admin` for the owner panel and `/adminhelp` for help.
+
+## Cloudflare deployment
 1. Create a KV namespace and bind it as `NOVA_KV`.
 2. Add Worker secrets `BOT_TOKEN` and `WEBHOOK_SECRET`.
 3. Set `OWNER_IDS` to `6238154276,6317723940`.
 4. Replace the KV namespace ID placeholder in `wrangler.toml`.
-5. Deploy and set the Telegram webhook to `https://YOUR-WORKER/webhook?secret=YOUR-WEBHOOK-SECRET`.
+5. Deploy and configure Telegram webhook:
+   `https://YOUR-WORKER/webhook?secret=YOUR-WEBHOOK-SECRET`
 
-## Demo limitations
-The bot allocates configuration text previously imported by an owner. Quota values are labels only. Expiry is recorded in the bot, but this demo does not disable a WireGuard peer or VLESS client on a VPN server/panel. Real quota enforcement and server-side expiry require integration with the actual VPN server or management panel.
+## Important limitations
+The bot allocates configuration text previously imported by an owner. Quota labels are informational only. The fixed 48-hour expiry is recorded by the bot, but this demo does not disable a WireGuard peer or VLESS client on the actual VPN server/panel. Real quota enforcement and server-side expiry require integration with the VPN server or management panel. No payment provider or sales workflow is included.
 
 Never commit bot tokens, private keys, or server credentials.
