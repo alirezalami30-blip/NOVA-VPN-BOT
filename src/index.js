@@ -132,6 +132,15 @@ async function onMessage(m, env) {
   }
 
   const state = await get(env, key("state", uid));
+  if (state?.type === "adm:welcome" || state?.type === "adm:about") {
+    if (!isOwner(uid)) return send(env, chat, "دسترسی ندارید.");
+    const cfg = await settings(env);
+    if (state.type === "adm:welcome") cfg.welcome = text;
+    else cfg.about = text;
+    await put(env, "settings", cfg);
+    await env.NOVA_KV.delete(key("state", uid));
+    return send(env, chat, "متن با موفقیت ذخیره شد.", { reply_markup: home(true) });
+  }
   if (state?.type === "ticket") {
     const id = String((await env.NOVA_KV.get("ticket:counter")) || "0");
     const next = Number(id) + 1;
