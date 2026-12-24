@@ -53,7 +53,7 @@ const adminKeyboard={inline_keyboard:[
   [{text:"⚙️ تنظیمات ربات",callback_data:"admin:settings"},{text:"📊 آمار",callback_data:"admin:stats"}],
   [{text:"📖 راهنمای مدیریت",callback_data:"admin:help"}]
 ]};
-function adminHelp(){return "پنل مدیریت NOVA VPN BOT\n\nافزودن کانفیگ:\n/addwg نام|دسته|حجم|توضیحات\nمتن کانفیگ در خط بعد\n\n/addvless نام|دسته|حجم|توضیحات\nvless://...\n\nویرایش:\n/edit شناسه title|نام جدید\n/edit شناسه priceLabel|مثلاً ۱۷۹٬۰۰۰ تومان\n/edit شناسه category|دسته جدید\n/edit شناسه quotaGb|200 یا نامحدود\n/edit شناسه description|توضیح جدید\n/edit شناسه config|متن کامل جدید\n\nحذف: /del شناسه\nمشاهده موجودی: /pool\nتنظیم پیام خوشامد: /setwelcome متن\nتنظیم پیام پشتیبانی: /setsupport متن\nتنظیم عنوان دکمه‌ها: /setmenu wg|عنوان جدید\nگزینه‌های setmenu: wg, vless, test, mine, account, support\n\nاعتبار همه اشتراک‌ها ثابت و ۴۸ ساعت است. فروش و پرداخت در این نسخه وجود ندارد.";}
+function adminHelp(){return "پنل مدیریت NOVA VPN BOT\n\nافزودن کانفیگ:\n/addwg نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nمتن کانفیگ در خط بعد\n\n/addvless نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nvless://...\n\nویرایش:\n/edit شناسه title|نام جدید\n/edit شناسه priceLabel|مثلاً ۱۷۹٬۰۰۰ تومان\n/edit شناسه category|دسته جدید\n/edit شناسه quotaGb|200 یا نامحدود\n/edit شناسه description|توضیح جدید\n/edit شناسه config|متن کامل جدید\n\nحذف: /del شناسه\nمشاهده موجودی: /pool\nتنظیم پیام خوشامد: /setwelcome متن\nتنظیم پیام پشتیبانی: /setsupport متن\nتنظیم عنوان دکمه‌ها: /setmenu wg|عنوان جدید\nگزینه‌های setmenu: wg, vless, test, mine, account, support\n\nاعتبار همه اشتراک‌ها ثابت و ۴۸ ساعت است. فروش و پرداخت در این نسخه وجود ندارد.";}
 async function onMessage(m,env){
   const chat=m.chat.id,uid=String(m.from.id),t=String(m.text||"").trim();
   if(!t)return;
@@ -76,6 +76,7 @@ async function onMessage(m,env){
     const lines=t.split("\n"),head=lines.shift(),p=head.startsWith("/addwg")?"wg":"vless";
     const meta=head.replace(/^\/add(?:wg|vless)\s*/,"").split("|").map(x=>x.trim());
     const config=lines.join("\n").trim();
+    if(meta[4] && /شماره\s*کارت|\b\d{16}\b/.test(meta[4]))return send(env,chat,"ثبت شماره کارت یا اطلاعات بانکی مجاز نیست؛ فقط قیمت نمایشی وارد کن.");
     if(!config)return send(env,chat,"فرمت دستور کامل نیست. متن کانفیگ را در خط بعد قرار بده.\n\n"+adminHelp());
     if(p==="vless"&&!config.startsWith("vless://"))return send(env,chat,"آدرس VLESS باید با vless:// شروع شود.");
     if(p==="wg"&&!/\[Interface\]/i.test(config))return send(env,chat,"ساختار WireGuard معتبر نیست؛ [Interface] پیدا نشد.");
