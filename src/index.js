@@ -16,7 +16,15 @@ const DEFAULT_SETTINGS = {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/health") return Response.json({ok:true,service:BOT_NAME,mode:"demo",fixedTestHours:TEST_HOURS,salesEnabled:false});
+    if (url.pathname === "/health") return Response.json({ok:true,service:BOT_NAME,mode:"demo",defaultTestHours:DEFAULT_TEST_HOURS,salesEnabled:false});
+    if (url.pathname === "/setup-webhook" && request.method === "GET") {
+      if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET) return new Response("Worker configuration missing",{status:503});
+      if (url.searchParams.get("key") !== env.WEBHOOK_SECRET) return new Response("Forbidden",{status:403});
+      const webhookUrl = url.origin + "/webhook?secret=" + encodeURIComponent(env.WEBHOOK_SECRET);
+      const response = await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({url:webhookUrl,allowed_updates:["message","callback_query"]})});
+      const result = await response.json();
+      return Response.json({ok:!!result.ok,result:result.description||"Webhook configured"});
+    }
     if (url.pathname !== "/webhook" || request.method !== "POST") return new Response(BOT_NAME);
     if (!env.BOT_TOKEN || !env.NOVA_KV || !env.WEBHOOK_SECRET) return new Response("Worker configuration missing",{status:503});
     if (url.searchParams.get("secret") !== env.WEBHOOK_SECRET) return new Response("Forbidden",{status:403});
@@ -61,7 +69,7 @@ async function onMessage(m,env){
   const chat=m.chat.id,uid=String(m.from.id),t=String(m.text||"").trim();
   if(!t)return;
   const s=await getSettings(env);
-  if(t==="/start")return send(env,chat,s.welcome+"\n\nنسخه دمو | اعتبار هر اشتراک: ۴۸ ساعت | خرید و پرداخت غیرفعال است.",{reply_markup:mainMenu(s,owner(uid))});
+  if(t==="/start")return send(env,chat,s.welcome+"\n\nنسخه دمو | اعتبار هر اشتراک: "+(s.trialHours||DEFAULT_TEST_HOURS)+" ساعت | خرید و پرداخت غیرفعال است.",{reply_markup:mainMenu(s,owner(uid))});
   if(t==="⚙️ پنل مدیریت"||t==="/admin"){
     if(!owner(uid))return send(env,chat,"دسترسی فقط برای مالک‌های اصلی فعال است.");
     return send(env,chat,"پنل مدیریت حرفه‌ای\n\nاز گزینه‌ها استفاده کن یا /adminhelp را بزن.",{reply_markup:adminKeyboardFor(uid)});
@@ -86,7 +94,7 @@ async function onMessage(m,env){
     const a=await getPool(env,p);
     const item={id:crypto.randomUUID().slice(0,8),protocol:p,title:meta[0]||p.toUpperCase()+" Config",category:meta[1]||"عمومی",quotaGb:meta[2]||"100",description:meta[3]||"",priceLabel:meta[4]||"تعیین نشده",config,createdAt:Date.now(),assignedTo:null,assignedAt:null,expiresAt:null};
     a.push(item);await savePool(env,p,a);
-    return send(env,chat,"کانفیگ اضافه شد.\nشناسه: "+item.id+"\nنام: "+item.title+"\nدسته: "+item.category+"\nحجم: "+item.quotaGb+" GB\nقیمت نمایشی: "+item.priceLabel+"\nاعتبار تخصیص: ۴۸ ساعت ثابت.");
+    return send(env,chat,"کانفیگ اضافه شد.\nشناسه: "+item.id+"\nنام: "+item.title+"\nدسته: "+item.category+"\nحجم: "+item.quotaGb+" GB\nقیمت نمایشی: "+item.priceLabel+"\nاعتبار تخصیص پیش‌فرض: "+(s.trialHours||DEFAULT_TEST_HOURS)+" ساعت.");
   }
   const ed=t.match(/^\/edit\s+(\S+)\s+(title|category|quotaGb|description|priceLabel|config)\|([\s\S]+)$/);
   if(ed){
@@ -133,7 +141,7 @@ async function showConfigs(env,chat,p){
   const a=await getPool(env,p),free=a.filter(x=>!x.assignedTo);
   if(!free.length)return send(env,chat,"در حال حاضر کانفیگ آزادی موجود نیست.");
   const rows=free.slice(0,40).map(x=>[{text:x.title+" | "+x.quotaGb+" GB | "+x.priceLabel,callback_data:"take:"+p+":"+x.id}]);
-  return send(env,chat,"یک کانفیگ را انتخاب کن. اعتبار آن پس از تخصیص ۴۸ ساعت است:",{reply_markup:{inline_keyboard:rows}});
+  return send(env,chat,"یک کانفیگ را انتخاب کن. اعتبار آن پس از تخصیص "+((await getSettings(env)).trialHours||DEFAULT_TEST_HOURS)+" ساعت است:",{reply_markup:{inline_keyboard:rows}});
 }
 async function showMine(env,chat,uid){
   const keys=await env.NOVA_KV.list({prefix:"lease:"+uid+":"});
