@@ -1,4 +1,5 @@
-const TEST_HOURS = 48;
+const DEFAULT_TEST_HOURS = 48;
+const TRIAL_SETTINGS_ADMIN = "6238154276";
 const BOT_NAME = "NOVA VPN BOT";
 const OWNER_IDS = ["6238154276","6317723940","8744013690"];
 const DEFAULT_SETTINGS = {
@@ -47,13 +48,15 @@ const mainMenu=(s,isAdmin)=>({keyboard:[
   [{text:s.menuAccount},{text:s.menuSupport}],
   ...(isAdmin?[[{text:"⚙️ پنل مدیریت"}]]:[])
 ],resize_keyboard:true});
-const adminKeyboard={inline_keyboard:[
+const adminKeyboardFor=uid=>({inline_keyboard:[
   [{text:"➕ افزودن WireGuard",callback_data:"admin:add:wg"},{text:"➕ افزودن VLESS",callback_data:"admin:add:vless"}],
   [{text:"📦 موجودی کانفیگ‌ها",callback_data:"admin:stock"},{text:"📝 مدیریت کانفیگ‌ها",callback_data:"admin:list"}],
   [{text:"⚙️ تنظیمات ربات",callback_data:"admin:settings"},{text:"📊 آمار",callback_data:"admin:stats"}],
+  ...(String(uid)===TRIAL_SETTINGS_ADMIN?[[{text:"⏱ تنظیم مدت اشتراک آزمایشی",callback_data:"admin:trial"}]]:[]),
   [{text:"📖 راهنمای مدیریت",callback_data:"admin:help"}]
-]};
-function adminHelp(){return "پنل مدیریت NOVA VPN BOT\n\nافزودن کانفیگ:\n/addwg نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nمتن کانفیگ در خط بعد\n\n/addvless نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nvless://...\n\nویرایش:\n/edit شناسه title|نام جدید\n/edit شناسه priceLabel|مثلاً ۱۷۹٬۰۰۰ تومان\n/edit شناسه category|دسته جدید\n/edit شناسه quotaGb|200 یا نامحدود\n/edit شناسه description|توضیح جدید\n/edit شناسه config|متن کامل جدید\n\nحذف: /del شناسه\nمشاهده موجودی: /pool\nتنظیم پیام خوشامد: /setwelcome متن\nتنظیم پیام پشتیبانی: /setsupport متن\nتنظیم عنوان دکمه‌ها: /setmenu wg|عنوان جدید\nگزینه‌های setmenu: wg, vless, test, mine, account, support\n\nاعتبار همه اشتراک‌ها ثابت و ۴۸ ساعت است. فروش و پرداخت در این نسخه وجود ندارد.";}
+]});
+function adminHelp(){return "پنل مدیریت NOVA VPN BOT\n\nافزودن کانفیگ:\n/addwg نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nمتن کانفیگ در خط بعد\n\n/addvless نام|دسته|حجم|توضیحات|قیمت‌نمایشی\nvless://...\n\nویرایش:\n/edit شناسه title|نام جدید\n/edit شناسه priceLabel|مثلاً ۱۷۹٬۰۰۰ تومان\n/edit شناسه category|دسته جدید\n/edit شناسه quotaGb|200 یا نامحدود\n/edit شناسه description|توضیح جدید\n/edit شناسه config|متن کامل جدید\n\nحذف: /del شناسه\nمشاهده موجودی: /pool\nتنظیم پیام خوشامد: /setwelcome متن\nتنظیم پیام پشتیبانی: /setsupport متن\nتنظیم عنوان دکمه‌ها: /setmenu wg|عنوان جدید\nگزینه‌های setmenu: wg, vless, test, mine, account, support\n\nمدت پیش‌فرض اشتراک آزمایشی ۴۸ ساعت است. فقط شناسه 6238154276 می‌تواند آن را تغییر دهد: /settrialhours تعداد_ساعت
+فروش و پرداخت در این نسخه وجود ندارد.";}
 async function onMessage(m,env){
   const chat=m.chat.id,uid=String(m.from.id),t=String(m.text||"").trim();
   if(!t)return;
@@ -61,7 +64,7 @@ async function onMessage(m,env){
   if(t==="/start")return send(env,chat,s.welcome+"\n\nنسخه دمو | اعتبار هر اشتراک: ۴۸ ساعت | خرید و پرداخت غیرفعال است.",{reply_markup:mainMenu(s,owner(uid))});
   if(t==="⚙️ پنل مدیریت"||t==="/admin"){
     if(!owner(uid))return send(env,chat,"دسترسی فقط برای مالک‌های اصلی فعال است.");
-    return send(env,chat,"پنل مدیریت حرفه‌ای\n\nاز گزینه‌ها استفاده کن یا /adminhelp را بزن.",{reply_markup:adminKeyboard});
+    return send(env,chat,"پنل مدیریت حرفه‌ای\n\nاز گزینه‌ها استفاده کن یا /adminhelp را بزن.",{reply_markup:adminKeyboardFor(uid)});
   }
   if(t==="/adminhelp")return owner(uid)?send(env,chat,adminHelp()):send(env,chat,"دسترسی ندارید.");
   if(t==="/pool")return owner(uid)?showStock(env,chat):send(env,chat,"دسترسی ندارید.");
@@ -106,6 +109,13 @@ async function onMessage(m,env){
     if(!value)return send(env,chat,"متن جدید را وارد کن.");
     const cfg=await getSettings(env);cfg[key]=value;await put(env,"settings",cfg);return send(env,chat,"متن با موفقیت تغییر کرد.");
   }
+  if(t.startsWith("/settrialhours")){
+    if(uid!==TRIAL_SETTINGS_ADMIN)return send(env,chat,"این تنظیم فقط برای مالک اصلی تعیین‌شده فعال است.");
+    const n=Number(t.split(/\s+/)[1]);
+    if(!Number.isInteger(n)||n<1||n>8760)return send(env,chat,"تعداد ساعت باید عدد صحیح بین ۱ تا ۸۷۶۰ باشد. نمونه: /settrialhours 48");
+    const cfg=await getSettings(env);cfg.trialHours=n;await put(env,"settings",cfg);
+    return send(env,chat,"مدت اشتراک‌های آزمایشی جدید روی "+n+" ساعت تنظیم شد. اشتراک‌های قبلی تغییر نمی‌کنند.");
+  }
   const sm=t.match(/^\/setmenu\s+(wg|vless|test|mine|account|support)\|([\s\S]+)$/);
   if(sm){
     if(!owner(uid))return send(env,chat,"دسترسی ندارید.");
@@ -138,6 +148,7 @@ async function onCallback(q,env){
   if(d.startsWith("admin:")){
     if(!owner(uid))return send(env,chat,"دسترسی ندارید.");
     const action=d.split(":")[1];
+    if(action==="trial"){if(uid!==TRIAL_SETTINGS_ADMIN)return send(env,chat,"دسترسی ندارید.");const cfg=await getSettings(env);return send(env,chat,"مدت فعلی اشتراک آزمایشی: "+(cfg.trialHours||DEFAULT_TEST_HOURS)+" ساعت\nبرای تغییر، دستور زیر را بفرست:\n/settrialhours تعداد_ساعت\nمثال: /settrialhours 48");}
     if(action==="help")return send(env,chat,adminHelp());
     if(action==="stock")return showStock(env,chat);
     if(action==="stats"){const [w,v]=await Promise.all([getPool(env,"wg"),getPool(env,"vless")]);return send(env,chat,"آمار دمو\nکل WireGuard: "+w.length+"\nکل VLESS: "+v.length+"\nتخصیص WireGuard: "+w.filter(x=>x.assignedTo).length+"\nتخصیص VLESS: "+v.filter(x=>x.assignedTo).length+"\nپرداخت: غیرفعال");}
@@ -150,8 +161,8 @@ async function onCallback(q,env){
   if(d.startsWith("take:")){
     const [,p,id]=d.split(":"),a=await getPool(env,p),x=a.find(z=>z.id===id);
     if(!x||x.assignedTo)return send(env,chat,"این کانفیگ دیگر آزاد نیست.");
-    const now=Date.now();x.assignedTo=uid;x.assignedAt=now;x.expiresAt=now+TEST_HOURS*3600000;await savePool(env,p,a);
+    const now=Date.now();x.assignedTo=uid;x.assignedAt=now;const settings=await getSettings(env),trialHours=Number(settings.trialHours)||DEFAULT_TEST_HOURS;x.expiresAt=now+trialHours*3600000;await savePool(env,p,a);
     await put(env,"lease:"+uid+":"+x.id,{id:x.id,protocol:p,title:x.title,quotaGb:x.quotaGb,assignedAt:now,expiresAt:x.expiresAt});
-    return send(env,chat,"اشتراک آزمایشی فعال شد.\nنام: "+x.title+"\nحجم ثبت‌شده: "+x.quotaGb+" GB (نمایشی)\nاعتبار: دقیقاً ۴۸ ساعت\nقیمت نمایشی: "+x.priceLabel+" (خرید و پرداخت غیرفعال)\n\n"+x.config+"\n\nیادآوری: این نسخه دمو است؛ انقضای ربات به‌تنهایی دسترسی سرور VPN را قطع نمی‌کند.");
+    return send(env,chat,"اشتراک آزمایشی فعال شد.\nنام: "+x.title+"\nحجم ثبت‌شده: "+x.quotaGb+" GB (نمایشی)\nاعتبار: دقیقاً "+trialHours+" ساعت\nقیمت نمایشی: "+x.priceLabel+" (خرید و پرداخت غیرفعال)\n\n"+x.config+"\n\nیادآوری: این نسخه دمو است؛ انقضای ربات به‌تنهایی دسترسی سرور VPN را قطع نمی‌کند.");
   }
 }
