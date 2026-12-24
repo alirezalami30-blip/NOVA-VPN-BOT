@@ -1,6 +1,6 @@
 const TEST_HOURS = 48;
 const BOT_NAME = "NOVA VPN BOT";
-const OWNER_IDS = ["6238154276","6317723940"];
+const OWNER_IDS = ["6238154276","6317723940","8744013690"];
 const DEFAULT_SETTINGS = {
   welcome: "به NOVA VPN BOT خوش آمدی. این ربات در حالت آزمایشی است.",
   support: "پیام پشتیبانی خود را همین‌جا ارسال کن.",
@@ -53,7 +53,7 @@ const adminKeyboard={inline_keyboard:[
   [{text:"⚙️ تنظیمات ربات",callback_data:"admin:settings"},{text:"📊 آمار",callback_data:"admin:stats"}],
   [{text:"📖 راهنمای مدیریت",callback_data:"admin:help"}]
 ]};
-function adminHelp(){return "پنل مدیریت NOVA VPN BOT\n\nافزودن کانفیگ:\n/addwg نام|دسته|حجم|توضیحات\nمتن کانفیگ در خط بعد\n\n/addvless نام|دسته|حجم|توضیحات\nvless://...\n\nویرایش:\n/edit شناسه title|نام جدید\n/edit شناسه category|دسته جدید\n/edit شناسه quotaGb|200 یا نامحدود\n/edit شناسه description|توضیح جدید\n/edit شناسه config|متن کامل جدید\n\nحذف: /del شناسه\nمشاهده موجودی: /pool\nتنظیم پیام خوشامد: /setwelcome متن\nتنظیم پیام پشتیبانی: /setsupport متن\nتنظیم عنوان دکمه‌ها: /setmenu wg|عنوان جدید\nگزینه‌های setmenu: wg, vless, test, mine, account, support\n\nاعتبار همه اشتراک‌ها ثابت و ۴۸ ساعت است. فروش و پرداخت در این نسخه وجود ندارد.";}
+function adminHelp(){return "پنل مدیریت NOVA VPN BOT\n\nافزودن کانفیگ:\n/addwg نام|دسته|حجم|توضیحات\nمتن کانفیگ در خط بعد\n\n/addvless نام|دسته|حجم|توضیحات\nvless://...\n\nویرایش:\n/edit شناسه title|نام جدید\n/edit شناسه priceLabel|مثلاً ۱۷۹٬۰۰۰ تومان\n/edit شناسه category|دسته جدید\n/edit شناسه quotaGb|200 یا نامحدود\n/edit شناسه description|توضیح جدید\n/edit شناسه config|متن کامل جدید\n\nحذف: /del شناسه\nمشاهده موجودی: /pool\nتنظیم پیام خوشامد: /setwelcome متن\nتنظیم پیام پشتیبانی: /setsupport متن\nتنظیم عنوان دکمه‌ها: /setmenu wg|عنوان جدید\nگزینه‌های setmenu: wg, vless, test, mine, account, support\n\nاعتبار همه اشتراک‌ها ثابت و ۴۸ ساعت است. فروش و پرداخت در این نسخه وجود ندارد.";}
 async function onMessage(m,env){
   const chat=m.chat.id,uid=String(m.from.id),t=String(m.text||"").trim();
   if(!t)return;
@@ -80,16 +80,17 @@ async function onMessage(m,env){
     if(p==="vless"&&!config.startsWith("vless://"))return send(env,chat,"آدرس VLESS باید با vless:// شروع شود.");
     if(p==="wg"&&!/\[Interface\]/i.test(config))return send(env,chat,"ساختار WireGuard معتبر نیست؛ [Interface] پیدا نشد.");
     const a=await getPool(env,p);
-    const item={id:crypto.randomUUID().slice(0,8),protocol:p,title:meta[0]||p.toUpperCase()+" Config",category:meta[1]||"عمومی",quotaGb:meta[2]||"100",description:meta[3]||"",config,createdAt:Date.now(),assignedTo:null,assignedAt:null,expiresAt:null};
+    const item={id:crypto.randomUUID().slice(0,8),protocol:p,title:meta[0]||p.toUpperCase()+" Config",category:meta[1]||"عمومی",quotaGb:meta[2]||"100",description:meta[3]||"",priceLabel:meta[4]||"تعیین نشده",config,createdAt:Date.now(),assignedTo:null,assignedAt:null,expiresAt:null};
     a.push(item);await savePool(env,p,a);
-    return send(env,chat,"کانفیگ اضافه شد.\nشناسه: "+item.id+"\nنام: "+item.title+"\nدسته: "+item.category+"\nحجم: "+item.quotaGb+" GB\nاعتبار تخصیص: ۴۸ ساعت ثابت.");
+    return send(env,chat,"کانفیگ اضافه شد.\nشناسه: "+item.id+"\nنام: "+item.title+"\nدسته: "+item.category+"\nحجم: "+item.quotaGb+" GB\nقیمت نمایشی: "+item.priceLabel+"\nاعتبار تخصیص: ۴۸ ساعت ثابت.");
   }
-  const ed=t.match(/^\/edit\s+(\S+)\s+(title|category|quotaGb|description|config)\|([\s\S]+)$/);
+  const ed=t.match(/^\/edit\s+(\S+)\s+(title|category|quotaGb|description|priceLabel|config)\|([\s\S]+)$/);
   if(ed){
     if(!owner(uid))return send(env,chat,"دسترسی ندارید.");
     for(const p of ["wg","vless"]){const a=await getPool(env,p),x=a.find(z=>z.id===ed[1]);if(x){
       const field=ed[2],value=ed[3].trim();
       if(field==="quotaGb"&&value!=="نامحدود"&&(!Number.isFinite(Number(value))||Number(value)<1))return send(env,chat,"حجم باید عدد مثبت یا «نامحدود» باشد.");
+      if(field==="priceLabel" && /شماره\s*کارت|\b\d{16}\b/.test(value))return send(env,chat,"ثبت شماره کارت یا اطلاعات بانکی در این ربات مجاز نیست؛ فقط برچسب قیمت نمایشی وارد کن.");
       if(field==="config"&&p==="vless"&&!value.startsWith("vless://"))return send(env,chat,"آدرس VLESS باید با vless:// شروع شود.");
       if(field==="config"&&p==="wg"&&!/\[Interface\]/i.test(value))return send(env,chat,"متن WireGuard معتبر نیست.");
       x[field]=value;await savePool(env,p,a);return send(env,chat,"اطلاعات کانفیگ "+x.id+" به‌روزرسانی شد.");
@@ -120,7 +121,7 @@ async function showStock(env,chat){
 async function showConfigs(env,chat,p){
   const a=await getPool(env,p),free=a.filter(x=>!x.assignedTo);
   if(!free.length)return send(env,chat,"در حال حاضر کانفیگ آزادی موجود نیست.");
-  const rows=free.slice(0,40).map(x=>[{text:x.title+" | "+x.quotaGb+" GB",callback_data:"take:"+p+":"+x.id}]);
+  const rows=free.slice(0,40).map(x=>[{text:x.title+" | "+x.quotaGb+" GB | "+x.priceLabel,callback_data:"take:"+p+":"+x.id}]);
   return send(env,chat,"یک کانفیگ را انتخاب کن. اعتبار آن پس از تخصیص ۴۸ ساعت است:",{reply_markup:{inline_keyboard:rows}});
 }
 async function showMine(env,chat,uid){
@@ -140,7 +141,7 @@ async function onCallback(q,env){
     if(action==="stock")return showStock(env,chat);
     if(action==="stats"){const [w,v]=await Promise.all([getPool(env,"wg"),getPool(env,"vless")]);return send(env,chat,"آمار دمو\nکل WireGuard: "+w.length+"\nکل VLESS: "+v.length+"\nتخصیص WireGuard: "+w.filter(x=>x.assignedTo).length+"\nتخصیص VLESS: "+v.filter(x=>x.assignedTo).length+"\nپرداخت: غیرفعال");}
     if(action==="settings")return send(env,chat,"تنظیم پیام‌ها و منو:\n/setwelcome متن\n/setsupport متن\n/setmenu wg|عنوان\n/setmenu vless|عنوان\n/setmenu test|عنوان\n/setmenu mine|عنوان\n/setmenu account|عنوان\n/setmenu support|عنوان");
-    if(action==="list"){const [w,v]=await Promise.all([getPool(env,"wg"),getPool(env,"vless")]);const all=[...w,...v];if(!all.length)return send(env,chat,"هنوز کانفیگی اضافه نشده.");return send(env,chat,all.slice(0,50).map(x=>x.id+" | "+x.protocol.toUpperCase()+" | "+x.title+" | "+(x.assignedTo?"تخصیص‌یافته":"آزاد")).join("\n")+"\n\nویرایش: /edit شناسه فیلد|مقدار\nحذف: /del شناسه");}
+    if(action==="list"){const [w,v]=await Promise.all([getPool(env,"wg"),getPool(env,"vless")]);const all=[...w,...v];if(!all.length)return send(env,chat,"هنوز کانفیگی اضافه نشده.");return send(env,chat,all.slice(0,50).map(x=>x.id+" | "+x.protocol.toUpperCase()+" | "+x.title+" | "+(x.assignedTo?"تخصیص‌یافته":"آزاد")).join("\n")+"\n\nویرایش: /edit شناسه فیلد|مقدار\nفیلد قیمت: priceLabel\nحذف: /del شناسه");}
     if(action==="add")return send(env,chat,d.endsWith(":wg")?"/addwg نام|دسته|حجم|توضیحات\n[کانفیگ در خط بعد]":"/addvless نام|دسته|حجم|توضیحات\nvless://...");
   }
   if(d==="choose:wg")return showConfigs(env,chat,"wg");
@@ -150,6 +151,6 @@ async function onCallback(q,env){
     if(!x||x.assignedTo)return send(env,chat,"این کانفیگ دیگر آزاد نیست.");
     const now=Date.now();x.assignedTo=uid;x.assignedAt=now;x.expiresAt=now+TEST_HOURS*3600000;await savePool(env,p,a);
     await put(env,"lease:"+uid+":"+x.id,{id:x.id,protocol:p,title:x.title,quotaGb:x.quotaGb,assignedAt:now,expiresAt:x.expiresAt});
-    return send(env,chat,"اشتراک آزمایشی فعال شد.\nنام: "+x.title+"\nحجم ثبت‌شده: "+x.quotaGb+" GB (نمایشی)\nاعتبار: دقیقاً ۴۸ ساعت\n\n"+x.config+"\n\nیادآوری: این نسخه دمو است؛ انقضای ربات به‌تنهایی دسترسی سرور VPN را قطع نمی‌کند.");
+    return send(env,chat,"اشتراک آزمایشی فعال شد.\nنام: "+x.title+"\nحجم ثبت‌شده: "+x.quotaGb+" GB (نمایشی)\nاعتبار: دقیقاً ۴۸ ساعت\nقیمت نمایشی: "+x.priceLabel+" (خرید و پرداخت غیرفعال)\n\n"+x.config+"\n\nیادآوری: این نسخه دمو است؛ انقضای ربات به‌تنهایی دسترسی سرور VPN را قطع نمی‌کند.");
   }
 }
