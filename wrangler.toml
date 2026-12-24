@@ -1,0 +1,10 @@
+name = "nova-vpn-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+
+[vars]
+OWNER_IDS = "6238154276,6317723940"
+
+[[kv_namespaces]]
+binding = "NOVA_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
