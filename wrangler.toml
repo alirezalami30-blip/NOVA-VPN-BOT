@@ -1,6 +1,6 @@
 name = "nova-vpn-bot"
 main = "src/index.js"
-compatibility_date = "2026-12-25"
+compatibility_date = "2025-01-01"
 
 [vars]
 OWNER_IDS = "6238154276,6317723940,8744013690"
