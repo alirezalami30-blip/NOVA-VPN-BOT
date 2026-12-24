@@ -3,8 +3,8 @@ main = "src/index.js"
 compatibility_date = "2026-12-25"
 
 [vars]
-OWNER_IDS = "6238154276,6317723940"
+OWNER_IDS = "6238154276,6317723940,8744013690"
 
 [[kv_namespaces]]
 binding = "NOVA_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "0091ee340ed44ded9b2b1ebdb62b8416"
