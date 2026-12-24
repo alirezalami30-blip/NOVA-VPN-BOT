@@ -81,20 +81,27 @@ async function onMessage(m,env){
   if(t===s.menuTest)return send(env,chat,"نوع اشتراک آزمایشی را انتخاب کن:",{reply_markup:{inline_keyboard:[[{text:"WireGuard",callback_data:"choose:wg"},{text:"VLESS",callback_data:"choose:vless"}]]}});
   if(t===s.menuWg)return showConfigs(env,chat,"wg");
   if(t===s.menuVless)return showConfigs(env,chat,"vless");
-  if(t.startsWith("/addwg")||t.startsWith("/addvless")){
-    if(!owner(uid))return send(env,chat,"فقط مالک‌ها اجازه افزودن کانفیگ دارند.");
-    const lines=t.split("\n"),head=lines.shift(),p=head.startsWith("/addwg")?"wg":"vless";
-    const meta=head.replace(/^\/add(?:wg|vless)\s*/,"").split("|").map(x=>x.trim());
-    const config=lines.join("\n").trim();
-    if(meta[4] && /شماره\s*کارت|\b\d{16}\b/.test(meta[4]))return send(env,chat,"ثبت شماره کارت یا اطلاعات بانکی مجاز نیست؛ فقط قیمت نمایشی وارد کن.");
-    if(!config)return send(env,chat,"فرمت دستور کامل نیست. متن کانفیگ را در خط بعد قرار بده.\n\n"+adminHelp());
-    if(p==="vless"&&!config.startsWith("vless://"))return send(env,chat,"آدرس VLESS باید با vless:// شروع شود.");
-    if(p==="wg"&&!/\[Interface\]/i.test(config))return send(env,chat,"ساختار WireGuard معتبر نیست؛ [Interface] پیدا نشد.");
-    const a=await getPool(env,p);
-    const item={id:crypto.randomUUID().slice(0,8),protocol:p,title:meta[0]||p.toUpperCase()+" Config",category:meta[1]||"عمومی",quotaGb:meta[2]||"100",description:meta[3]||"",priceLabel:meta[4]||"تعیین نشده",config,createdAt:Date.now(),assignedTo:null,assignedAt:null,expiresAt:null};
-    a.push(item);await savePool(env,p,a);
-    return send(env,chat,"کانفیگ اضافه شد.\nشناسه: "+item.id+"\nنام: "+item.title+"\nدسته: "+item.category+"\nحجم: "+item.quotaGb+" GB\nقیمت نمایشی: "+item.priceLabel+"\nاعتبار تخصیص پیش‌فرض: "+(s.trialHours||DEFAULT_TEST_HOURS)+" ساعت.");
+  const flowKey="flow:"+uid;
+  const flow=await get(env,flowKey,null);
+  if(flow && flow.type==="add"){
+    if(t==="/cancel"){await env.NOVA_KV.delete(flowKey);return send(env,chat,"فرایند افزودن لغو شد.");}
+    const fields=["title","category","quotaGb","description","priceLabel","config"];
+    const labels=["نام کانفیگ","دسته‌بندی","حجم به گیگابایت (مثلاً 100 یا نامحدود)","توضیحات","قیمت نمایشی (مثلاً ۱۷۹٬۰۰۰ تومان؛ یا بنویسید ندارد)","متن کامل کانفیگ"];
+    flow.data=flow.data||{};
+    const field=fields[flow.step];
+    if(field==="quotaGb" && t!=="نامحدود" && (!Number.isFinite(Number(t))||Number(t)<1))return send(env,chat,"حجم را به‌صورت عدد مثبت یا «نامحدود» وارد کن.");
+    if(field==="priceLabel" && /شماره\\s*کارت|\\b\\d{16}\\b/.test(t))return send(env,chat,"اطلاعات بانکی قابل ثبت نیست؛ فقط قیمت نمایشی بنویس.");
+    if(field==="config" && flow.protocol==="vless" && !t.startsWith("vless://"))return send(env,chat,"آدرس VLESS باید با vless:// شروع شود. دوباره وارد کن.");
+    if(field==="config" && flow.protocol==="wg" && !/\\[Interface\\]/i.test(t))return send(env,chat,"متن WireGuard معتبر نیست؛ بخش [Interface] پیدا نشد. دوباره وارد کن.");
+    flow.data[field]=t;flow.step++;
+    if(flow.step<fields.length){await put(env,flowKey,flow);return send(env,chat,"مرحله "+(flow.step+1)+" از 6 — "+labels[flow.step]+" را وارد کن.\nبرای لغو: /cancel");}
+    await put(env,flowKey,{type:"confirmAdd",protocol:flow.protocol,data:flow.data});
+    const d=flow.data;
+    return send(env,chat,"پیش‌نمایش کانفیگ جدید\n\nنوع: "+flow.protocol.toUpperCase()+"\nنام: "+d.title+"\nدسته: "+d.category+"\nحجم: "+d.quotaGb+"\nتوضیحات: "+d.description+"\nقیمت نمایشی: "+d.priceLabel+"\n\nاطلاعات را تأیید می‌کنی؟",{reply_markup:{inline_keyboard:[[{text:"✅ تأیید و ذخیره",callback_data:"flow:confirm"},{text:"❌ لغو",callback_data:"flow:cancel"}]]}});
   }
+  if(t==="/cancel"){await env.NOVA_KV.delete(flowKey);return send(env,chat,"فرایند جاری لغو شد.");}
+  if(t.startsWith("/addwg")||t.startsWith("/addvless"))return send(env,chat,"برای افزودن کانفیگ از پنل مدیریت، گزینه «افزودن کانفیگ» را بزن؛ ربات اطلاعات را مرحله‌به‌مرحله می‌پرسد.");
+
   const ed=t.match(/^\/edit\s+(\S+)\s+(title|category|quotaGb|description|priceLabel|config)\|([\s\S]+)$/);
   if(ed){
     if(!owner(uid))return send(env,chat,"دسترسی ندارید.");
@@ -161,7 +168,23 @@ async function onCallback(q,env){
     if(action==="stats"){const [w,v]=await Promise.all([getPool(env,"wg"),getPool(env,"vless")]);return send(env,chat,"آمار دمو\nکل WireGuard: "+w.length+"\nکل VLESS: "+v.length+"\nتخصیص WireGuard: "+w.filter(x=>x.assignedTo).length+"\nتخصیص VLESS: "+v.filter(x=>x.assignedTo).length+"\nپرداخت: غیرفعال");}
     if(action==="settings")return send(env,chat,"تنظیم پیام‌ها و منو:\n/setwelcome متن\n/setsupport متن\n/setmenu wg|عنوان\n/setmenu vless|عنوان\n/setmenu test|عنوان\n/setmenu mine|عنوان\n/setmenu account|عنوان\n/setmenu support|عنوان");
     if(action==="list"){const [w,v]=await Promise.all([getPool(env,"wg"),getPool(env,"vless")]);const all=[...w,...v];if(!all.length)return send(env,chat,"هنوز کانفیگی اضافه نشده.");return send(env,chat,all.slice(0,50).map(x=>x.id+" | "+x.protocol.toUpperCase()+" | "+x.title+" | "+(x.assignedTo?"تخصیص‌یافته":"آزاد")).join("\n")+"\n\nویرایش: /edit شناسه فیلد|مقدار\nفیلد قیمت: priceLabel\nحذف: /del شناسه");}
-    if(action==="add")return send(env,chat,d.endsWith(":wg")?"/addwg نام|دسته|حجم|توضیحات\n[کانفیگ در خط بعد]":"/addvless نام|دسته|حجم|توضیحات\nvless://...");
+    if(action==="add"){
+      const protocol=d.endsWith(":wg")?"wg":"vless";
+      await put(env,"flow:"+uid,{type:"add",protocol,step:0,data:{}});
+      return send(env,chat,"افزودن کانفیگ "+protocol.toUpperCase()+"\n\nمرحله ۱ از ۶ — نام کانفیگ را وارد کن.\nبرای لغو: /cancel");
+    }
+    if(action==="confirm"){}
+
+  }
+  if(d==="flow:cancel"){await env.NOVA_KV.delete("flow:"+uid);return send(env,chat,"افزودن کانفیگ لغو شد.");}
+  if(d==="flow:confirm"){
+    if(!owner(uid))return send(env,chat,"دسترسی ندارید.");
+    const f=await get(env,"flow:"+uid,null);
+    if(!f||f.type!=="confirmAdd")return send(env,chat,"فرایند افزودن منقضی شده است؛ دوباره شروع کن.");
+    const a=await getPool(env,f.protocol),dta=f.data;
+    const item={id:crypto.randomUUID().slice(0,8),protocol:f.protocol,title:dta.title,category:dta.category,quotaGb:dta.quotaGb,description:dta.description,priceLabel:dta.priceLabel,config:dta.config,createdAt:Date.now(),assignedTo:null,assignedAt:null,expiresAt:null};
+    a.push(item);await savePool(env,f.protocol,a);await env.NOVA_KV.delete("flow:"+uid);
+    return send(env,chat,"✅ کانفیگ با موفقیت ذخیره شد.\nشناسه: "+item.id+"\nنام: "+item.title);
   }
   if(d==="choose:wg")return showConfigs(env,chat,"wg");
   if(d==="choose:vless")return showConfigs(env,chat,"vless");
