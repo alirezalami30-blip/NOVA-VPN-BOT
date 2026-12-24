@@ -9,11 +9,11 @@ Two equal owners are built in:
 
 ## Demo behavior
 - Owners can add any number of pre-generated WireGuard and VLESS configurations.
-- Owners can edit configuration name, category, quota label, description, and full configuration text; they can also delete configurations.
+- Owners can edit configuration name, category, quota label, description, display-only price label, and full configuration text; they can also delete configurations.
 - Owners can edit welcome/support messages and main menu button labels.
 - Users can select from available configurations and view their subscriptions.
 - Every allocated test subscription has a fixed 48-hour validity.
-- Buying, selling, checkout, and payment are not implemented and remain disabled.
+- Buying, selling, checkout, card-number collection, and payment are not implemented and remain disabled. Price labels are display-only and cannot be used to purchase.
 
 ## Owner commands
 Add WireGuard:
@@ -33,7 +33,7 @@ Edit fields:
 /edit CONFIG_ID title|New name
 /edit CONFIG_ID category|New category
 /edit CONFIG_ID quotaGb|200
-/edit CONFIG_ID quotaGb|نامحدود
+/edit CONFIG_ID quotaGb|نامحدود\n/edit CONFIG_ID priceLabel|۱۷۹٬۰۰۰ تومان
 /edit CONFIG_ID description|New description
 /edit CONFIG_ID config|Full replacement config
 ```
@@ -65,4 +65,4 @@ Use `/admin` for the owner panel and `/adminhelp` for help.
 ## Important limitations
 The bot allocates configuration text previously imported by an owner. Quota labels are informational only. The fixed 48-hour expiry is recorded by the bot, but this demo does not disable a WireGuard peer or VLESS client on the actual VPN server/panel. Real quota enforcement and server-side expiry require integration with the VPN server or management panel. No payment provider or sales workflow is included.
 
-Never commit bot tokens, private keys, or server credentials.
+Never collect or commit card numbers, bot tokens, private keys, or server credentials.
